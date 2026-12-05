@@ -233,6 +233,7 @@
                 return;
             }
 
+            // Raggruppa per titolo canto
             const map = {};
             spartiti.forEach(s => {
                 const titolo = s.canto?.titolo || 'Sconosciuto';
@@ -242,60 +243,83 @@
 
             lista.innerHTML = Object.entries(map)
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([titolo, files]) => `
-                    <div class="spartito-gruppo card-box">
-                        <h3 class="spartito-titolo-canto">${titolo}</h3>
-                        ${files.map(s => {
-                    const puoModificare = isAdmin || s.caricatoDa?._id === utente.id;
-                    return `
-                            <div class="spartito-row" id="row-${s._id}">
-                                <div class="spartito-info">
-                                    <a href="${s.file.url}" target="_blank" class="allegato-link">
-                                        <i class="fa-solid fa-file"></i> ${s.file.nome}
-                                    </a>
-                                    <div class="spartito-meta">
-                                        ${s.tonalita ? `<span class="tag-meta"><i class="fa-solid fa-key"></i> ${s.tonalita}</span>` : ''}
-                                        ${(s.strumenti || []).map(st => `<span class="tag-meta">${st}</span>`).join('')}
-                                        <span class="tag-meta"><i class="fa-solid fa-user"></i> ${s.caricatoDa ? s.caricatoDa.nome + ' ' + s.caricatoDa.cognome : '—'}</span>
-                                        <span class="tag-meta"><i class="fa-solid fa-calendar"></i> ${new Date(s.createdAt).toLocaleDateString('it-IT')}</span>
-                                    </div>
+                .map(([titolo, files]) => {
+                    const righe = files.map(s => {
+                        const puoModificare = isAdmin || s.caricatoDa?._id === utente.id;
+                        return `
+                        <div class="spartito-row" id="row-${s._id}">
+                            <div class="spartito-info">
+                                <a href="${s.file.url}" target="_blank" class="allegato-link">
+                                    <i class="fa-solid fa-file"></i> ${s.file.nome}
+                                </a>
+                                <div class="spartito-meta">
+                                    ${s.tonalita ? `<span class="tag-meta"><i class="fa-solid fa-key"></i> ${s.tonalita}</span>` : ''}
+                                    ${(s.strumenti || []).map(st => `<span class="tag-meta">${st}</span>`).join('')}
+                                    <span class="tag-meta"><i class="fa-solid fa-user"></i> ${s.caricatoDa ? s.caricatoDa.nome + ' ' + s.caricatoDa.cognome : '—'}</span>
+                                    <span class="tag-meta"><i class="fa-solid fa-calendar"></i> ${new Date(s.createdAt).toLocaleDateString('it-IT')}</span>
                                 </div>
-                                ${puoModificare ? `
-                                <div class="spartito-azioni">
-                                    <button class="btn-sm btn-modifica" data-id="${s._id}" title="Modifica">
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                    <button class="btn-sm danger btn-elimina" data-id="${s._id}" title="Elimina">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </div>` : ''}
                             </div>
-                            <div class="spartito-edit-form" id="edit-${s._id}" style="display:none">
-                                <div class="form-row">
-                                    <div class="campo">
-                                        <label>Tonalità</label>
-                                        <input type="text" id="edit-ton-${s._id}" placeholder="es. Do maggiore, La minore…">
-                                    </div>
-                                </div>
+                            ${puoModificare ? `
+                            <div class="spartito-azioni">
+                                <button class="btn-sm btn-modifica" data-id="${s._id}" title="Modifica">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button class="btn-sm danger btn-elimina" data-id="${s._id}" title="Elimina">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>` : ''}
+                        </div>
+                        <div class="spartito-edit-form" id="edit-${s._id}" style="display:none">
+                            <div class="form-row">
                                 <div class="campo">
-                                    <label>Strumenti</label>
-                                    <div id="edit-str-${s._id}" class="cori-selector"></div>
+                                    <label>Tonalità</label>
+                                    <input type="text" id="edit-ton-${s._id}" placeholder="es. Do maggiore, La minore…">
                                 </div>
-                                <div class="edit-azioni">
-                                    <button class="btn-sm" onclick="salvaModifica('${s._id}')">
-                                        <i class="fa-solid fa-check"></i> Salva
-                                    </button>
-                                    <button class="btn-sm" onclick="chiudiModifica('${s._id}')">
-                                        <i class="fa-solid fa-xmark"></i> Annulla
-                                    </button>
-                                </div>
-                                <p class="messaggio" id="edit-msg-${s._id}"></p>
                             </div>
-                            `;
-                }).join('')}
-                    </div>
-                `).join('');
+                            <div class="campo">
+                                <label>Strumenti</label>
+                                <div id="edit-str-${s._id}" class="cori-selector"></div>
+                            </div>
+                            <div class="edit-azioni">
+                                <button class="btn-sm" onclick="salvaModifica('${s._id}')">
+                                    <i class="fa-solid fa-check"></i> Salva
+                                </button>
+                                <button class="btn-sm" onclick="chiudiModifica('${s._id}')">
+                                    <i class="fa-solid fa-xmark"></i> Annulla
+                                </button>
+                            </div>
+                            <p class="messaggio" id="edit-msg-${s._id}"></p>
+                        </div>`;
+                    }).join('');
 
+                    // Conta badge (n° file per canto)
+                    const badge = files.length > 1
+                        ? `<span style="font-size:0.75rem;background:#ede9f4;color:#7c4a99;border-radius:20px;padding:0.1rem 0.55rem;font-weight:600">${files.length}</span>`
+                        : '';
+
+                    return `
+                    <div class="spartito-gruppo card-box">
+                        <h3 class="spartito-titolo-canto" role="button" aria-expanded="false">
+                            <span>${titolo} ${badge}</span>
+                            <i class="fa-solid fa-chevron-down spartito-chevron"></i>
+                        </h3>
+                        <div class="spartito-corpo">
+                            ${righe}
+                        </div>
+                    </div>`;
+                }).join('');
+
+            // Gestione click accordion
+            lista.querySelectorAll('.spartito-titolo-canto').forEach(header => {
+                header.addEventListener('click', () => {
+                    const corpo = header.nextElementSibling;
+                    const aperto = header.classList.toggle('aperto');
+                    corpo.classList.toggle('aperto', aperto);
+                    header.setAttribute('aria-expanded', aperto);
+                });
+            });
+
+            // Pulsanti modifica / elimina
             lista.querySelectorAll('.btn-modifica').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const id = btn.dataset.id;
@@ -312,8 +336,18 @@
 
         window.apriModifica = (id, tonalita, strumentiAttivi) => {
             chiudiTutteLeModifiche();
-            const form = document.getElementById(`edit-${id}`);
-            form.style.display = 'block';
+
+            // Apri l'accordion del canto corrispondente se è chiuso
+            const editForm = document.getElementById(`edit-${id}`);
+            const corpo = editForm?.closest('.spartito-corpo');
+            const header = corpo?.previousElementSibling;
+            if (corpo && !corpo.classList.contains('aperto')) {
+                corpo.classList.add('aperto');
+                header?.classList.add('aperto');
+                header?.setAttribute('aria-expanded', 'true');
+            }
+
+            editForm.style.display = 'block';
 
             // Precompila tonalità
             document.getElementById(`edit-ton-${id}`).value = tonalita;
@@ -368,54 +402,21 @@
             }
         };
 
-        // Ricerca
+        // Ricerca — apre automaticamente i gruppi trovati
         document.getElementById('inp-cerca').addEventListener('input', function () {
             const q = this.value.toLowerCase().trim();
             const filtrati = q
                 ? tuttiSpartiti.filter(s => s.canto?.titolo?.toLowerCase().includes(q))
                 : tuttiSpartiti;
             renderSpartiti(filtrati);
-        });
 
-        // Upload
-        document.getElementById('btn-carica').addEventListener('click', async () => {
-            const cantoId = selCanto.value;
-            const tonalita = document.getElementById('inp-tonalita').value.trim();
-            const strumenti = [...checkStrumenti.querySelectorAll('.coro-option.selezionato')].map(b => b.dataset.value);
-            const msg = document.getElementById('msg-upload');
-
-            if (!cantoId) { alert('Seleziona un canto.'); return; }
-            if (fileAccumulati.length === 0) { alert('Seleziona almeno un file.'); return; }
-
-            msg.textContent = 'Caricamento in corso…';
-            msg.className = 'messaggio';
-
-            try {
-                const token = localStorage.getItem('csv_token');
-                for (const file of fileAccumulati) {
-                    const fd = new FormData();
-                    fd.append('canto', cantoId);
-                    fd.append('tonalita', tonalita);
-                    fd.append('strumenti', JSON.stringify(strumenti));
-                    fd.append('file', file);
-                    await fetch('https://corisanvito-backend.onrender.com/spartiti', {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${token}` },
-                        body: fd
-                    });
-                }
-
-                msg.className = 'messaggio ok';
-                msg.textContent = '✓ File caricati!';
-                selCanto.value = '';
-                document.getElementById('inp-tonalita').value = '';
-                fileAccumulati = [];
-                aggiornaListaFile();
-                checkStrumenti.querySelectorAll('.coro-option').forEach(b => b.classList.remove('selezionato'));
-                caricaSpartiti();
-            } catch (err) {
-                msg.className = 'messaggio err';
-                msg.textContent = 'Errore di connessione.';
+            // Se c'è una ricerca attiva, apri tutti i risultati
+            if (q) {
+                document.querySelectorAll('.spartito-titolo-canto').forEach(h => {
+                    h.classList.add('aperto');
+                    h.nextElementSibling.classList.add('aperto');
+                    h.setAttribute('aria-expanded', 'true');
+                });
             }
         });
 

@@ -7,15 +7,57 @@
 }
 
 .spartito-gruppo {
-    margin-bottom: 1.2rem;
+    margin-bottom: 0.6rem;
+    padding: 0 !important; /* override card-box padding — gestiamo noi il padding interno */
+    overflow: hidden;
 }
 
+/* Header accordion */
 .spartito-titolo-canto {
-    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.9rem 1.2rem;
     font-size: 1rem;
     color: var(--c-purple);
-    border-bottom: 1px solid #f0f0f0;
-    padding-bottom: 0.5rem;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+    transition: background 0.15s;
+}
+
+.spartito-titolo-canto:hover {
+    background: #f8f4fb;
+}
+
+.spartito-titolo-canto.aperto {
+    border-bottom-color: #f0f0f0;
+}
+
+.spartito-chevron {
+    font-size: 0.75rem;
+    color: #a07cb0;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+}
+
+.spartito-titolo-canto.aperto .spartito-chevron {
+    transform: rotate(180deg);
+}
+
+/* Corpo accordion */
+.spartito-corpo {
+    padding: 0 1.2rem;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.25s ease, padding 0.2s;
+}
+
+.spartito-corpo.aperto {
+    max-height: 2000px; /* valore alto, non animato al px esatto per semplicità */
+    padding: 0.4rem 1.2rem 1rem;
 }
 
 .spartito-row {
@@ -28,7 +70,7 @@
     flex-wrap: wrap;
 }
 
-.spartito-row:last-child {
+.spartito-row:last-of-type {
     border-bottom: none;
 }
 
