@@ -89,7 +89,7 @@
         <!-- RICERCA -->
         <div class="search-container">
             <div class="search-input-wrap">
-                <input type="text" id="inp-cerca" placeholder="Cerca per titolo canto…">
+                <input type="text" id="searchInput" placeholder="Cerca un canto…">
                 <button class="search-clear" id="btn-clear-search" style="display:none"
                     aria-label="Cancella ricerca">✕</button>
             </div>
@@ -446,7 +446,7 @@
         };
 
         // Ricerca (solo per titolo canto) + filtro strumenti combinati
-        const inpCerca = document.getElementById('inp-cerca');
+        const inpCerca = document.getElementById('searchInput');
         const btnClearSearch = document.getElementById('btn-clear-search');
         const searchInfo = document.getElementById('searchInfo');
 
