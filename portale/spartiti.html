@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/style/style.css">
     <link rel="stylesheet" href="/style/portale.css">
     <link rel="stylesheet" href="/style/spartiti.css">
+    <link rel="stylesheet" href="/style/search.css">
 
     <script src="https://cdn.counter.dev/script.js" data-id="0b8a28a7-bd9e-4970-aa87-bd107e273a32"
         data-utcoffset="1"></script>
@@ -86,8 +87,29 @@
         </div>
 
         <!-- RICERCA -->
-        <div class="campo" style="margin-bottom:1.5rem">
-            <input type="text" id="inp-cerca" placeholder="Cerca per titolo canto…">
+        <div class="search-container">
+            <div class="search-input-wrap">
+                <input type="text" id="inp-cerca" placeholder="Cerca per titolo canto…">
+                <button class="search-clear" id="btn-clear-search" style="display:none"
+                    aria-label="Cancella ricerca">✕</button>
+            </div>
+            <div class="search-info" id="searchInfo"></div>
+        </div>
+
+        <!-- FILTRI STRUMENTI -->
+        <div class="spartiti-toolbar">
+            <div class="campo" style="margin-bottom:0">
+                <label>Filtra per strumento</label>
+                <div id="filtro-strumenti" class="cori-selector"></div>
+            </div>
+            <div class="spartiti-toolbar-azioni">
+                <button type="button" class="btn-sm" id="btn-apri-tutto">
+                    <i class="fa-solid fa-angles-down"></i> Apri tutto
+                </button>
+                <button type="button" class="btn-sm" id="btn-chiudi-tutto">
+                    <i class="fa-solid fa-angles-up"></i> Chiudi tutto
+                </button>
+            </div>
         </div>
 
         <!-- LISTA SPARTITI -->
@@ -138,6 +160,27 @@
                 btn.classList.toggle('selezionato');
             });
             checkStrumenti.appendChild(btn);
+        });
+
+        // Popola filtri strumenti (lista spartiti)
+        const filtroStrumenti = document.getElementById('filtro-strumenti');
+        let strumentiFiltro = new Set();
+        STRUMENTI.forEach(s => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'coro-option';
+            btn.dataset.value = s.valore;
+            btn.innerHTML = `<img src="${s.icon}" alt="${s.label}" class="icona-strumento"> ${s.label}`;
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('selezionato');
+                if (btn.classList.contains('selezionato')) {
+                    strumentiFiltro.add(s.valore);
+                } else {
+                    strumentiFiltro.delete(s.valore);
+                }
+                applicaFiltri();
+            });
+            filtroStrumenti.appendChild(btn);
         });
 
         // Gestione file accumulati
@@ -402,22 +445,62 @@
             }
         };
 
-        // Ricerca — apre automaticamente i gruppi trovati
-        document.getElementById('inp-cerca').addEventListener('input', function () {
-            const q = this.value.toLowerCase().trim();
-            const filtrati = q
-                ? tuttiSpartiti.filter(s => s.canto?.titolo?.toLowerCase().includes(q))
-                : tuttiSpartiti;
+        // Ricerca (solo per titolo canto) + filtro strumenti combinati
+        const inpCerca = document.getElementById('inp-cerca');
+        const btnClearSearch = document.getElementById('btn-clear-search');
+        const searchInfo = document.getElementById('searchInfo');
+
+        function applicaFiltri() {
+            const q = inpCerca.value.toLowerCase().trim();
+            btnClearSearch.style.display = q ? 'block' : 'none';
+
+            let filtrati = tuttiSpartiti;
+
+            if (q) {
+                filtrati = filtrati.filter(s => s.canto?.titolo?.toLowerCase().includes(q));
+            }
+
+            if (strumentiFiltro.size > 0) {
+                filtrati = filtrati.filter(s =>
+                    (s.strumenti || []).some(st => strumentiFiltro.has(st))
+                );
+            }
+
             renderSpartiti(filtrati);
 
-            // Se c'è una ricerca attiva, apri tutti i risultati
-            if (q) {
-                document.querySelectorAll('.spartito-titolo-canto').forEach(h => {
-                    h.classList.add('aperto');
-                    h.nextElementSibling.classList.add('aperto');
-                    h.setAttribute('aria-expanded', 'true');
-                });
+            if (q || strumentiFiltro.size > 0) {
+                const nCanti = new Set(filtrati.map(s => s.canto?.titolo || 'Sconosciuto')).size;
+                searchInfo.textContent = filtrati.length
+                    ? `${nCanti} cant${nCanti === 1 ? 'o' : 'i'} trovat${nCanti === 1 ? 'o' : 'i'}`
+                    : 'Nessun risultato';
+            } else {
+                searchInfo.textContent = '';
             }
+        }
+
+        inpCerca.addEventListener('input', applicaFiltri);
+
+        btnClearSearch.addEventListener('click', () => {
+            inpCerca.value = '';
+            applicaFiltri();
+            inpCerca.focus();
+        });
+
+        // Apri/chiudi tutto
+        document.getElementById('btn-apri-tutto').addEventListener('click', () => {
+            document.querySelectorAll('.spartito-titolo-canto').forEach(h => {
+                h.classList.add('aperto');
+                h.nextElementSibling.classList.add('aperto');
+                h.setAttribute('aria-expanded', 'true');
+            });
+        });
+
+        document.getElementById('btn-chiudi-tutto').addEventListener('click', () => {
+            document.querySelectorAll('.spartito-titolo-canto').forEach(h => {
+                h.classList.remove('aperto');
+                h.nextElementSibling.classList.remove('aperto');
+                h.setAttribute('aria-expanded', 'false');
+            });
         });
 
         // Upload
