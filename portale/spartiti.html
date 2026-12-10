@@ -93,7 +93,6 @@
                 <button class="search-clear" id="btn-clear-search" style="display:none"
                     aria-label="Cancella ricerca">✕</button>
             </div>
-            <div class="search-info" id="searchInfo"></div>
         </div>
 
         <!-- FILTRI STRUMENTI -->
@@ -448,7 +447,6 @@
         // Ricerca (solo per titolo canto) + filtro strumenti combinati
         const inpCerca = document.getElementById('searchInput');
         const btnClearSearch = document.getElementById('btn-clear-search');
-        const searchInfo = document.getElementById('searchInfo');
 
         function applicaFiltri() {
             const q = inpCerca.value.toLowerCase().trim();
@@ -467,15 +465,6 @@
             }
 
             renderSpartiti(filtrati);
-
-            if (q || strumentiFiltro.size > 0) {
-                const nCanti = new Set(filtrati.map(s => s.canto?.titolo || 'Sconosciuto')).size;
-                searchInfo.textContent = filtrati.length
-                    ? `${nCanti} cant${nCanti === 1 ? 'o' : 'i'} trovat${nCanti === 1 ? 'o' : 'i'}`
-                    : 'Nessun risultato';
-            } else {
-                searchInfo.textContent = '';
-            }
         }
 
         inpCerca.addEventListener('input', applicaFiltri);
