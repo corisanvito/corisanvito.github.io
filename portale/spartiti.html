@@ -95,11 +95,19 @@
             </div>
         </div>
 
-        <!-- FILTRI STRUMENTI -->
+        <!-- FILTRI STRUMENTI E TONALITÀ -->
         <div class="spartiti-toolbar">
-            <div class="campo" style="margin-bottom:0">
-                <label>Filtra per strumento</label>
-                <div id="filtro-strumenti" class="cori-selector"></div>
+            <div class="spartiti-toolbar-filtri">
+                <div class="campo" style="margin-bottom:0">
+                    <label>Filtra per strumento</label>
+                    <div id="filtro-strumenti" class="cori-selector"></div>
+                </div>
+                <div class="campo" style="margin-bottom:0">
+                    <label>Filtra per tonalità</label>
+                    <div id="filtro-tonalita" class="cori-selector">
+                        <span class="vuoto" style="font-size:0.85rem">Nessuna tonalità disponibile</span>
+                    </div>
+                </div>
             </div>
             <div class="spartiti-toolbar-azioni">
                 <button type="button" class="btn-sm" id="btn-apri-tutto">
@@ -131,19 +139,15 @@
         const isAdmin = ['admin', 'direttore', 'responsabile'].includes(utente.ruolo);
 
         const STRUMENTI = [
+            { valore: 'voce', label: 'Voce', icon: '/images/instruments/voice.png' },
+            { valore: 'coro', label: 'Coro', icon: '/images/instruments/choir.png' },
             { valore: 'chitarra', label: 'Chitarra', icon: '/images/instruments/guitar.png' },
             { valore: 'pianoforte', label: 'Pianoforte', icon: '/images/instruments/piano.png' },
             { valore: 'organo', label: 'Organo', icon: '/images/instruments/organ.png' },
             { valore: 'basso', label: 'Basso', icon: '/images/instruments/bass.png' },
-            { valore: 'batteria', label: 'Batteria', icon: '/images/instruments/drums.png' },
-            { valore: 'violino', label: 'Violino', icon: '/images/instruments/violin.png' },
-            { valore: 'flauto', label: 'Flauto', icon: '/images/instruments/flute.png' },
-            { valore: 'tromba', label: 'Tromba', icon: '/images/instruments/trumpet.png' },
             { valore: 'tamburello', label: 'Tamburello', icon: '/images/instruments/tambourine.png' },
             { valore: 'maracas', label: 'Maracas', icon: '/images/instruments/maracas.png' },
             { valore: 'bongos', label: 'Bongos', icon: '/images/instruments/bongos.png' },
-            { valore: 'coro', label: 'Coro', icon: '/images/instruments/choir.png' },
-            { valore: 'voce', label: 'Voce', icon: '/images/instruments/voice.png' },
         ];
 
         // Popola strumenti
@@ -261,10 +265,45 @@
 
         // Carica spartiti
         let tuttiSpartiti = [];
+        let tonalitaFiltro = new Set();
 
         async function caricaSpartiti() {
             tuttiSpartiti = await apiCall('/spartiti') || [];
-            renderSpartiti(tuttiSpartiti);
+            popolaFiltroTonalita();
+            applicaFiltri();
+        }
+
+        function popolaFiltroTonalita() {
+            const filtroTonalita = document.getElementById('filtro-tonalita');
+            const tonalitaDisponibili = [...new Set(
+                tuttiSpartiti.map(s => s.tonalita).filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b));
+
+            tonalitaFiltro = new Set([...tonalitaFiltro].filter(t => tonalitaDisponibili.includes(t)));
+
+            if (tonalitaDisponibili.length === 0) {
+                filtroTonalita.innerHTML = '<span class="vuoto" style="font-size:0.85rem">Nessuna tonalità disponibile</span>';
+                return;
+            }
+
+            filtroTonalita.innerHTML = '';
+            tonalitaDisponibili.forEach(t => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'coro-option' + (tonalitaFiltro.has(t) ? ' selezionato' : '');
+                btn.dataset.value = t;
+                btn.textContent = t;
+                btn.addEventListener('click', () => {
+                    btn.classList.toggle('selezionato');
+                    if (btn.classList.contains('selezionato')) {
+                        tonalitaFiltro.add(t);
+                    } else {
+                        tonalitaFiltro.delete(t);
+                    }
+                    applicaFiltri();
+                });
+                filtroTonalita.appendChild(btn);
+            });
         }
 
         function renderSpartiti(spartiti) {
@@ -462,6 +501,10 @@
                 filtrati = filtrati.filter(s =>
                     (s.strumenti || []).some(st => strumentiFiltro.has(st))
                 );
+            }
+
+            if (tonalitaFiltro.size > 0) {
+                filtrati = filtrati.filter(s => s.tonalita && tonalitaFiltro.has(s.tonalita));
             }
 
             renderSpartiti(filtrati);
