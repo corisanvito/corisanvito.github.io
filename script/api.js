@@ -61,8 +61,18 @@ export const getPresenze = () => apiCall('/presenze');
 export const getCanti = () => apiCall('/canti');
 export const getCori = () => apiCall('/cori');
 export const getCantiSettimana = (coroId) => apiCall(`/canti-settimana/${coroId}`);
-// Pubblica — senza auth, usata dalla homepage
+// Pubblica - senza auth, usata dalla homepage
 export async function getCantiSettimanaPublic(coroId) {
     const res = await fetch(`${API_URL}/canti-settimana/${coroId}`);
     return res.json();
 }
+
+// Storico scalette raggruppate per domenica (pubblica, usata nel portale)
+export const getStoricoScalette = (coroId, { da, a, limit } = {}) => {
+    const params = new URLSearchParams();
+    if (da) params.set('da', da);
+    if (a) params.set('a', a);
+    if (limit) params.set('limit', limit);
+    const query = params.toString();
+    return apiCall(`/canti-settimana/storico/${coroId}${query ? '?' + query : ''}`);
+};
