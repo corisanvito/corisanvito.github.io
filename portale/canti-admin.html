@@ -128,13 +128,6 @@
         // alla "prossima domenica" di default dopo ogni singolo canto aggiunto.
         let ultimeDate = {};
 
-        // Ordine liturgico di riferimento per ordinare automaticamente i canti
-        // della domenica, indipendentemente dall'ordine in cui sono stati inseriti.
-        function ordineIndicazione(ind) {
-            const idx = INDICAZIONI.indexOf(ind);
-            return idx === -1 ? INDICAZIONI.length : idx;
-        }
-
         let listaCanti = [];
         const cantiRes = await apiCall('/canti');
         listaCanti = (cantiRes || []).map(c => c.titolo).sort();
@@ -156,11 +149,9 @@
                 if (!c.dataDomenica) return true;
                 return new Date(c.dataDomenica) >= oggi;
             });
-            // Ordina sempre i canti della domenica secondo l'ordine liturgico
-            // (Ingresso, Aspersione, Atto penitenziale, Gloria, ...), a prescindere
-            // dall'ordine in cui sono stati inseriti: se ti dimentichi un canto e lo
-            // aggiungi dopo, comparirà comunque al posto giusto.
-            domenica.sort((a, b) => ordineIndicazione(a.indicazione) - ordineIndicazione(b.indicazione));
+            // L'ordine dei canti della domenica arriva già corretto dal server
+            // (ordinati per data e poi per "ordine", il campo che si aggiorna
+            // con i pulsanti ↑ ↓ qui sotto).
 
             const nuovi = (canti || []).filter(c => c.tipo === 'nuovo');
             const tempoForte = (canti || []).filter(c => c.tipo === 'tempo_forte');
@@ -293,14 +284,21 @@
             const link = c.link
                 ? `<a href="${c.link}" target="_blank">${c.titolo}</a>`
                 : c.titolo;
-            const data = c.dataDomenica
-                ? new Date(c.dataDomenica).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' })
-                : '—';
+            // Valore per l'input type="date": YYYY-MM-DD in UTC, coerente con
+            // come viene salvata la data al momento dell'inserimento.
+            const dataIso = c.dataDomenica ? new Date(c.dataDomenica).toISOString().slice(0, 10) : '';
             return `<tr data-id="${c._id}">
                 <td data-label="Indicazione">${c.indicazione || '—'}</td>
                 <td data-label="Canto">${link}</td>
-                <td data-label="Data" style="white-space:nowrap">${data}</td>
-                <td><button class="btn-sm danger" onclick="rimuoviCanto('${c._id}')">✕</button></td>
+                <td data-label="Data" style="white-space:nowrap">
+                    <input type="date" value="${dataIso}" onchange="modificaDataCanto('${c._id}', this.value)"
+                        style="padding:0.3rem 0.5rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.85rem">
+                </td>
+                <td style="white-space:nowrap">
+                    <button class="btn-sm" title="Sposta su" onclick="spostaCanto('${c._id}', 'su')">↑</button>
+                    <button class="btn-sm" title="Sposta giù" onclick="spostaCanto('${c._id}', 'giu')">↓</button>
+                    <button class="btn-sm danger" onclick="rimuoviCanto('${c._id}')">✕</button>
+                </td>
             </tr>`;
         }
 
@@ -356,6 +354,20 @@
         window.rimuoviCanto = async (id) => {
             if (!confirm('Rimuovere questo canto?')) return;
             await apiCall(`/canti-settimana/${id}`, { method: 'DELETE' });
+            caricaPannelloSettimana(coroAttivoId);
+        };
+
+        // Corregge la data di un canto della domenica già inserito, senza
+        // doverlo eliminare e reinserire.
+        window.modificaDataCanto = async (id, nuovaData) => {
+            if (!nuovaData) return;
+            await apiCall(`/canti-settimana/${id}`, { method: 'PUT', body: JSON.stringify({ dataDomenica: nuovaData }) });
+            caricaPannelloSettimana(coroAttivoId);
+        };
+
+        // Sposta un canto della domenica su o giù nella scaletta della sua data.
+        window.spostaCanto = async (id, direzione) => {
+            await apiCall(`/canti-settimana/${id}/sposta`, { method: 'PUT', body: JSON.stringify({ direzione }) });
             caricaPannelloSettimana(coroAttivoId);
         };
 
