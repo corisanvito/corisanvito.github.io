@@ -124,6 +124,17 @@
             'Comunione', 'Comunione (2)', 'Congedo', 'Battesimo', 'Canto da ripassare'
         ];
 
+        // Ricorda l'ultima data inserita per coro, così il campo data non torna
+        // alla "prossima domenica" di default dopo ogni singolo canto aggiunto.
+        let ultimeDate = {};
+
+        // Ordine liturgico di riferimento per ordinare automaticamente i canti
+        // della domenica, indipendentemente dall'ordine in cui sono stati inseriti.
+        function ordineIndicazione(ind) {
+            const idx = INDICAZIONI.indexOf(ind);
+            return idx === -1 ? INDICAZIONI.length : idx;
+        }
+
         let listaCanti = [];
         const cantiRes = await apiCall('/canti');
         listaCanti = (cantiRes || []).map(c => c.titolo).sort();
@@ -145,6 +156,12 @@
                 if (!c.dataDomenica) return true;
                 return new Date(c.dataDomenica) >= oggi;
             });
+            // Ordina sempre i canti della domenica secondo l'ordine liturgico
+            // (Ingresso, Aspersione, Atto penitenziale, Gloria, ...), a prescindere
+            // dall'ordine in cui sono stati inseriti: se ti dimentichi un canto e lo
+            // aggiungi dopo, comparirà comunque al posto giusto.
+            domenica.sort((a, b) => ordineIndicazione(a.indicazione) - ordineIndicazione(b.indicazione));
+
             const nuovi = (canti || []).filter(c => c.tipo === 'nuovo');
             const tempoForte = (canti || []).filter(c => c.tipo === 'tempo_forte');
 
@@ -230,11 +247,17 @@
 
             const inp = document.getElementById('data-domenica');
             if (inp) {
-                const oggi = new Date();
-                const diff = (7 - oggi.getDay()) % 7 || 7;
-                const domenica = new Date(oggi);
-                domenica.setDate(oggi.getDate() + diff);
-                inp.valueAsDate = domenica;
+                if (ultimeDate[coroId]) {
+                    // Riusa l'ultima data inserita per questo coro, invece di
+                    // ricalcolare sempre la "prossima domenica" di default.
+                    inp.value = ultimeDate[coroId];
+                } else {
+                    const oggi = new Date();
+                    const diff = (7 - oggi.getDay()) % 7 || 7;
+                    const prossimaDomenica = new Date(oggi);
+                    prossimaDomenica.setDate(oggi.getDate() + diff);
+                    inp.valueAsDate = prossimaDomenica;
+                }
             }
 
             const selInd = document.getElementById('ind-domenica');
@@ -309,6 +332,7 @@
                 body.indicazione = ind;
                 body.dataDomenica = document.getElementById('data-domenica').value;
                 body.titolo = titolo;
+                ultimeDate[coroId] = body.dataDomenica;
                 body.link = ind === 'Salmo'
                     ? (document.getElementById('lnk-domenica-salmo')?.value.trim() || '')
                     : '/' + (cantiUrlMap[titolo.trim()] || titleToLink(titolo));
