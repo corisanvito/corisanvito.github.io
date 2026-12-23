@@ -88,6 +88,10 @@
             <span class="brand-sub">5+1 foglietti</span>
         </div>
         <div class="toggle-group">
+            <span>6 uguali</span>
+            <div class="toggle-switch" id="toggle-modalita"></div>
+        </div>
+        <div class="toggle-group">
             <span>Altezza</span>
             <div class="toggle-switch" id="toggle-altezza"></div>
         </div>
@@ -135,6 +139,7 @@
     let mostraData = true;
     let mostraIndicazioni = true;
     let mostraAltezza = false;
+    let modalitaSeiUguali = localStorage.getItem('modalitaSeiUguali') === 'true';
     let coroAttivoId = null;
 
     // ── COSTANTI (definite prima dell'init perché le funzioni le usano subito) ──
@@ -188,7 +193,22 @@
     }
 
     // ── TOOLBAR ───────────────────────────────────────────────────────────
+    function aggiornaBrandSub() {
+        const brandSub = document.querySelector('.brand-sub');
+        if (brandSub) brandSub.textContent = modalitaSeiUguali ? '6 foglietti uguali' : '5+1 foglietti';
+    }
+
     function setupToolbar() {
+        const toggleModalita = document.getElementById('toggle-modalita');
+        toggleModalita.classList.toggle('on', modalitaSeiUguali);
+        aggiornaBrandSub();
+        toggleModalita.addEventListener('click', function () {
+            modalitaSeiUguali = !modalitaSeiUguali;
+            this.classList.toggle('on', modalitaSeiUguali);
+            localStorage.setItem('modalitaSeiUguali', modalitaSeiUguali);
+            aggiornaBrandSub();
+            generaFoglietti();
+        });
         document.getElementById('toggle-altezza').addEventListener('click', function () {
             mostraAltezza = !mostraAltezza;
             this.classList.toggle('on', mostraAltezza);
@@ -472,17 +492,26 @@
             ? `<div class="foglietto-data">${escapeHtml(dataFoglietto)}</div>`
             : '';
 
-        for (let i = 0; i < 5; i++) {
-            const f = document.createElement('div');
-            f.className = 'foglietto';
-            f.innerHTML = `${dataHtml}<div class="canti">${listaPrimari}</div>`;
-            pagina.appendChild(f);
-        }
+        if (modalitaSeiUguali) {
+            for (let i = 0; i < 6; i++) {
+                const f = document.createElement('div');
+                f.className = 'foglietto';
+                f.innerHTML = `${dataHtml}<div class="canti">${listaPrimari}</div>`;
+                pagina.appendChild(f);
+            }
+        } else {
+            for (let i = 0; i < 5; i++) {
+                const f = document.createElement('div');
+                f.className = 'foglietto';
+                f.innerHTML = `${dataHtml}<div class="canti">${listaPrimari}</div>`;
+                pagina.appendChild(f);
+            }
 
-        const sesto = document.createElement('div');
-        sesto.className = 'foglietto';
-        sesto.innerHTML = `${dataHtml}<div class="canti">${listaSecondari}</div>`;
-        pagina.appendChild(sesto);
+            const sesto = document.createElement('div');
+            sesto.className = 'foglietto';
+            sesto.innerHTML = `${dataHtml}<div class="canti">${listaSecondari}</div>`;
+            pagina.appendChild(sesto);
+        }
 
         if (mostraAltezza) {
             requestAnimationFrame(() => {
