@@ -92,6 +92,10 @@
             <div class="toggle-switch" id="toggle-modalita"></div>
         </div>
         <div class="toggle-group">
+            <span>Foglietti</span>
+            <input type="number" id="input-num-foglietti" min="1" max="20" style="width:3.5em">
+        </div>
+        <div class="toggle-group">
             <span>Altezza</span>
             <div class="toggle-switch" id="toggle-altezza"></div>
         </div>
@@ -140,6 +144,7 @@
     let mostraIndicazioni = true;
     let mostraAltezza = false;
     let modalitaSeiUguali = localStorage.getItem('modalitaSeiUguali') === 'true';
+    let numeroFoglietti = parseInt(localStorage.getItem('numeroFoglietti')) || 6;
     let coroAttivoId = null;
 
     // ── COSTANTI (definite prima dell'init perché le funzioni le usano subito) ──
@@ -195,7 +200,13 @@
     // ── TOOLBAR ───────────────────────────────────────────────────────────
     function aggiornaBrandSub() {
         const brandSub = document.querySelector('.brand-sub');
-        if (brandSub) brandSub.textContent = modalitaSeiUguali ? '6 foglietti uguali' : '5+1 foglietti';
+        if (!brandSub) return;
+        if (modalitaSeiUguali) {
+            brandSub.textContent = `${numeroFoglietti} foglietti uguali`;
+        } else {
+            const primari = Math.max(1, numeroFoglietti - 1);
+            brandSub.textContent = `${primari}+1 foglietti`;
+        }
     }
 
     function setupToolbar() {
@@ -206,6 +217,19 @@
             modalitaSeiUguali = !modalitaSeiUguali;
             this.classList.toggle('on', modalitaSeiUguali);
             localStorage.setItem('modalitaSeiUguali', modalitaSeiUguali);
+            aggiornaBrandSub();
+            generaFoglietti();
+        });
+
+        const inputNumFoglietti = document.getElementById('input-num-foglietti');
+        inputNumFoglietti.value = numeroFoglietti;
+        inputNumFoglietti.addEventListener('change', function () {
+            let v = parseInt(this.value);
+            if (isNaN(v) || v < 1) v = 1;
+            if (v > 20) v = 20;
+            numeroFoglietti = v;
+            this.value = v;
+            localStorage.setItem('numeroFoglietti', numeroFoglietti);
             aggiornaBrandSub();
             generaFoglietti();
         });
@@ -493,14 +517,15 @@
             : '';
 
         if (modalitaSeiUguali) {
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < numeroFoglietti; i++) {
                 const f = document.createElement('div');
                 f.className = 'foglietto';
                 f.innerHTML = `${dataHtml}<div class="canti">${listaPrimari}</div>`;
                 pagina.appendChild(f);
             }
         } else {
-            for (let i = 0; i < 5; i++) {
+            const numPrimari = Math.max(1, numeroFoglietti - 1);
+            for (let i = 0; i < numPrimari; i++) {
                 const f = document.createElement('div');
                 f.className = 'foglietto';
                 f.innerHTML = `${dataHtml}<div class="canti">${listaPrimari}</div>`;
