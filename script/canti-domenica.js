@@ -89,8 +89,13 @@ async function caricaCantiDomenica() {
                     ? new Date(domenica[0].dataDomenica)
                     : null;
 
+                // Nome della domenica (es. "Natale", "Pasqua"), se impostato
+                // nel pannello admin per almeno uno dei canti di questa data.
+                const nomeDomenica = domenica.find(c => c.nome && c.nome.trim())?.nome.trim();
+
                 // Data futura o assente — mostra i canti
-                titoloElem.textContent = data ? formattaDataCompleta(data) : prossimaDomenica();
+                const testoData = data ? formattaDataCompleta(data) : prossimaDomenica();
+                titoloElem.textContent = nomeDomenica ? `${nomeDomenica} – ${testoData}` : testoData;
                 listaCanti.innerHTML = '';
                 domenica.forEach(c => {
                     const p = document.createElement('p');
