@@ -22,6 +22,44 @@
     <link rel="stylesheet" href="/style/tab-cori.css">
     <link rel="stylesheet" href="/style/stampa-canti.css">
 
+    <style>
+        .canto-label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex: 1;
+        }
+
+        .titolo-input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid transparent;
+            background: transparent;
+            font: inherit;
+            padding: 0.15rem 0.35rem;
+            border-radius: 4px;
+        }
+
+        .titolo-input:hover {
+            border-color: #ddd;
+        }
+
+        .titolo-input:focus {
+            outline: none;
+            border-color: #301934;
+            background: #fff;
+        }
+
+        .canto-link {
+            flex-shrink: 0;
+            color: inherit;
+            opacity: 0.6;
+        }
+
+        .canto-link:hover {
+            opacity: 1;
+        }
+    </style>
 </head>
 
 <body>
@@ -92,6 +130,7 @@
     // ── STATO ─────────────────────────────────────────────────────────────
     let listaCanti = [];
     let cantiNascosti = new Set(); // indici nascosti per questa sessione
+    let titoliPersonalizzati = {}; // idx -> titolo modificato, per questa sessione
     let dataFoglietto = "";
     let mostraData = true;
     let mostraIndicazioni = true;
@@ -204,6 +243,9 @@
             const nascostiSalvati = sessionStorage.getItem(`cantiNascosti_${coroId}`);
             cantiNascosti = nascostiSalvati ? new Set(JSON.parse(nascostiSalvati)) : new Set();
 
+            const titoliSalvati = sessionStorage.getItem(`titoliPersonalizzati_${coroId}`);
+            titoliPersonalizzati = titoliSalvati ? JSON.parse(titoliSalvati) : {};
+
             mostraEditor(coroId);
             generaFoglietti();
 
@@ -260,10 +302,32 @@
 
             const spanCanto = document.createElement('span');
             spanCanto.className = 'canto-label';
+
+            const inputTitolo = document.createElement('input');
+            inputTitolo.type = 'text';
+            inputTitolo.className = 'titolo-input';
+            inputTitolo.value = titoliPersonalizzati[idx] ?? canto.titolo;
+            inputTitolo.title = 'Modifica il titolo mostrato sul foglietto (es. se troppo lungo)';
+            inputTitolo.addEventListener('input', () => {
+                const v = inputTitolo.value.trim();
+                if (v && v !== canto.titolo) {
+                    titoliPersonalizzati[idx] = v;
+                } else {
+                    delete titoliPersonalizzati[idx];
+                }
+                sessionStorage.setItem(`titoliPersonalizzati_${coroId}`, JSON.stringify(titoliPersonalizzati));
+                generaFoglietti();
+            });
+            spanCanto.appendChild(inputTitolo);
+
             if (canto.link) {
-                spanCanto.innerHTML = `<a href="${canto.link}" target="_blank">${escapeHtml(canto.titolo)}</a>`;
-            } else {
-                spanCanto.innerText = canto.titolo;
+                const linkA = document.createElement('a');
+                linkA.href = canto.link;
+                linkA.target = '_blank';
+                linkA.className = 'canto-link';
+                linkA.title = 'Apri il canto originale';
+                linkA.innerHTML = '<i class="fas fa-up-right-from-square"></i>';
+                spanCanto.appendChild(linkA);
             }
 
             const btnRimuovi = document.createElement('button');
@@ -364,7 +428,8 @@
             if (cantiNascosti.has(i)) return;
             const inputEl = document.querySelector(`.numero-input[data-index="${i}"]`);
             const numero = inputEl ? inputEl.value.trim() : '';
-            const titoloSafe = escapeHtml(abbreviaTitolo(canto.titolo));
+            const titoloEffettivo = titoliPersonalizzati[i] ?? canto.titolo;
+            const titoloSafe = escapeHtml(abbreviaTitolo(titoloEffettivo));
             const indicazione = canto.indicazione.replace(/\s*\(\d+\)\s*$/, '').trim();
             const indicazioneSafe = escapeHtml(abbrevia(indicazione));
             html += `<p>
@@ -383,7 +448,8 @@
             const input2El = document.querySelector(`.numero-input2[data-index2="${i}"]`);
             const numero2 = input2El?.value.trim() || '';
             if (!numero2) return;
-            const titoloSafe = escapeHtml(abbreviaTitolo(canto.titolo));
+            const titoloEffettivo = titoliPersonalizzati[i] ?? canto.titolo;
+            const titoloSafe = escapeHtml(abbreviaTitolo(titoloEffettivo));
             const indicazioneSafe = escapeHtml(canto.indicazione.replace(/\s*\(\d+\)\s*$/, '').trim());
             html += `<p>
                 ${(mostraIndicazioni && indicazioneSafe) ? `<span class="canto-indicazione">${indicazioneSafe}:</span> ` : ''}
