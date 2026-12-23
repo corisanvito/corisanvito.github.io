@@ -124,9 +124,11 @@
             'Comunione', 'Comunione (2)', 'Congedo', 'Battesimo', 'Canto da ripassare'
         ];
 
-        // Ricorda l'ultima data inserita per coro, così il campo data non torna
-        // alla "prossima domenica" di default dopo ogni singolo canto aggiunto.
+        // Ricorda l'ultima data (e l'ultimo nome, es. "Natale", "Pasqua") inseriti
+        // per coro, così i campi non tornano ai valori di default dopo ogni
+        // singolo canto aggiunto.
         let ultimeDate = {};
+        let ultimiNomi = {};
 
         let listaCanti = [];
         const cantiRes = await apiCall('/canti');
@@ -150,8 +152,7 @@
                 return new Date(c.dataDomenica) >= oggi;
             });
             // L'ordine dei canti della domenica arriva già corretto dal server
-            // (ordinati per data e poi per "ordine", il campo che si aggiorna
-            // con i pulsanti ↑ ↓ qui sotto).
+            // (ordinati per data e poi per "ordine").
 
             const nuovi = (canti || []).filter(c => c.tipo === 'nuovo');
             const tempoForte = (canti || []).filter(c => c.tipo === 'tempo_forte');
@@ -163,9 +164,11 @@
                         <h4><i class="fa-solid fa-cross"style="color: #301934;"></i> Canti della domenica</h4>
                         <button class="btn-sm danger" onclick="svuotaSezione('${coroId}', 'domenica')">Svuota</button>
                     </div>
-    
+
                     <div class="form-inline">
                         <input type="date" id="data-domenica">
+                        <input type="text" id="nome-domenica" placeholder="Nome (es. Natale, Pasqua)"
+                            style="padding:0.5rem 0.8rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.9rem;flex:1 1 170px">
                         <select id="ind-domenica" style="padding:0.5rem 0.8rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.9rem">
                             ${INDICAZIONI.map(i => `<option value="${i}">${i}</option>`).join('')}
                         </select>
@@ -177,24 +180,24 @@
                         </div>
                         <button class="btn-primary btn-sm-h" onclick="aggiungiCanto('${coroId}', 'domenica')">+</button>
                     </div>
-    
+
                     <div class="lista-settimana" id="lista-domenica">
                     ${domenica.length === 0
                     ? '<p class="vuoto">Nessun canto inserito.</p>'
                     : `<div class="tabella-domenica-wrap"><table class="tabella-domenica">
-                            <thead><tr><th>Indicazione</th><th>Canto</th><th>Data</th><th></th></tr></thead>
+                            <thead><tr><th>Indicazione</th><th>Canto</th><th>Data</th><th>Nome</th><th></th></tr></thead>
                             <tbody>${domenica.map(c => rigaCantoDomenica(c)).join('')}</tbody>
                            </table></div>`}
                     </div>
                 </div>
-    
+
                 <!-- NUOVI CANTI -->
                 <div class="sottosezione">
                   <div class="sottosezione-header">
                     <h4><i class="fa-solid fa-headphones"style="color: #301934;"></i> Nuovi canti da imparare</h4>
                     <button class="btn-sm danger" onclick="svuotaSezione('${coroId}', 'nuovo')">Svuota</button>
                   </div>
-    
+
                   <div class="form-inline">
                     <select id="tit-nuovo" style="padding:0.5rem 0.8rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.9rem">
                         <option value="">Scegli un canto…</option>
@@ -202,21 +205,21 @@
                     </select>
                     <button class="btn-primary btn-sm-h" onclick="aggiungiCanto('${coroId}', 'nuovo')">+</button>
                   </div>
-    
+
                   <div class="lista-settimana" id="lista-nuovo">
                     ${nuovi.length === 0
                     ? '<p class="vuoto">Nessun canto inserito.</p>'
                     : nuovi.map(c => rigaCanto(c)).join('')}
                   </div>
                 </div>
-    
+
                 <!-- TEMPI FORTI -->
                 <div class="sottosezione">
                     <div class="sottosezione-header">
                         <h4><i class="fa-solid fa-bell"style="color: #301934;"></i> Canti tempi forti</h4>
                         <button class="btn-sm danger" onclick="svuotaSezione('${coroId}', 'tempo_forte')">Svuota</button>
                     </div>
-    
+
                     <div class="form-inline">
                         <input type="text" id="tf-nome" placeholder="Nome tempo forte (es. Avvento)"
                         style="padding:0.5rem 0.8rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.9rem"
@@ -227,7 +230,7 @@
                         </select>
                         <button class="btn-primary btn-sm-h" onclick="aggiungiCanto('${coroId}', 'tempo_forte')">+</button>
                     </div>
-    
+
                     <div class="lista-settimana" id="lista-tempo_forte">
                     ${tempoForte.length === 0
                     ? '<p class="vuoto">Nessun canto inserito.</p>'
@@ -249,6 +252,13 @@
                     prossimaDomenica.setDate(oggi.getDate() + diff);
                     inp.valueAsDate = prossimaDomenica;
                 }
+            }
+
+            const inpNome = document.getElementById('nome-domenica');
+            if (inpNome && ultimiNomi[coroId]) {
+                // Riusa l'ultimo nome inserito (es. "Natale") per questo coro,
+                // utile quando si aggiungono più canti per la stessa domenica.
+                inpNome.value = ultimiNomi[coroId];
             }
 
             const selInd = document.getElementById('ind-domenica');
@@ -294,9 +304,12 @@
                     <input type="date" value="${dataIso}" onchange="modificaDataCanto('${c._id}', this.value)"
                         style="padding:0.3rem 0.5rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.85rem">
                 </td>
+                <td data-label="Nome" style="white-space:nowrap">
+                    <input type="text" value="${c.nome || ''}" placeholder="es. Natale"
+                        onchange="modificaNomeCanto('${c._id}', this.value)"
+                        style="padding:0.3rem 0.5rem;border:1px solid #ddd;border-radius:5px;font-family:inherit;font-size:0.85rem;width:100%;box-sizing:border-box">
+                </td>
                 <td style="white-space:nowrap">
-                    <button class="btn-sm" title="Sposta su" onclick="spostaCanto('${c._id}', 'su')">↑</button>
-                    <button class="btn-sm" title="Sposta giù" onclick="spostaCanto('${c._id}', 'giu')">↓</button>
                     <button class="btn-sm danger" onclick="rimuoviCanto('${c._id}')">✕</button>
                 </td>
             </tr>`;
@@ -330,7 +343,9 @@
                 body.indicazione = ind;
                 body.dataDomenica = document.getElementById('data-domenica').value;
                 body.titolo = titolo;
+                body.nome = document.getElementById('nome-domenica')?.value.trim() || '';
                 ultimeDate[coroId] = body.dataDomenica;
+                ultimiNomi[coroId] = body.nome;
                 body.link = ind === 'Salmo'
                     ? (document.getElementById('lnk-domenica-salmo')?.value.trim() || '')
                     : '/' + (cantiUrlMap[titolo.trim()] || titleToLink(titolo));
@@ -365,9 +380,9 @@
             caricaPannelloSettimana(coroAttivoId);
         };
 
-        // Sposta un canto della domenica su o giù nella scaletta della sua data.
-        window.spostaCanto = async (id, direzione) => {
-            await apiCall(`/canti-settimana/${id}/sposta`, { method: 'PUT', body: JSON.stringify({ direzione }) });
+        // Modifica il nome della domenica (es. "Natale", "Pasqua") di un canto già inserito.
+        window.modificaNomeCanto = async (id, nuovoNome) => {
+            await apiCall(`/canti-settimana/${id}`, { method: 'PUT', body: JSON.stringify({ nome: nuovoNome.trim() }) });
             caricaPannelloSettimana(coroAttivoId);
         };
 
